@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: Show toolchain version
+        run: moon version --all
+
+      - name: Install dependencies
+        run: moon install
+
+      - name: Check formatting
+        run: moon fmt --check
+
+      - name: Type check
+        run: moon check --target native
+
+      - name: Run tests
+        run: moon test --target native
