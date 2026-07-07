@@ -37,7 +37,7 @@ test "gemini response parses text and usage" {
     #|{"candidates":[{"content":{"parts":[{"text":"Hello "},{"text":"there"}],"role":"model"},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":8,"candidatesTokenCount":3,"totalTokenCount":11}}
   let resp = parse_gemini_response(@json.parse(wire))
   assert_eq(resp.text(), "Hello there")
-  assert_eq(resp.finish_reason(), Some("stop"))
+  assert_true(resp.finish_reason() == Some("stop"))
   assert_eq(resp.total_tokens(), 11)
 }
 
@@ -46,7 +46,7 @@ test "gemini finish reason mapping for max tokens" {
   let wire =
     #|{"candidates":[{"content":{"parts":[{"text":"x"}]},"finishReason":"MAX_TOKENS"}]}
   let resp = parse_gemini_response(@json.parse(wire))
-  assert_eq(resp.finish_reason(), Some("length"))
+  assert_true(resp.finish_reason() == Some("length"))
 }
 
 ///|

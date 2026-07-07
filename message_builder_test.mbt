@@ -33,7 +33,7 @@ test "builder part_count and name" {
   let b = MessageBuilder::assistant().text("a").text("b").name("bot")
   assert_eq(b.part_count(), 2)
   let msg = b.build()
-  assert_eq(msg.name, Some("bot"))
+  assert_true(msg.name == Some("bot"))
   assert_true(msg.role == Assistant)
 }
 

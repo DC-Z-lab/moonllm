@@ -19,15 +19,15 @@ test "transcription response decodes" {
     #|{"text":"the quick brown fox","language":"english","duration":2.5}
   let resp = parse_transcription(wire)
   assert_eq(resp.text, "the quick brown fox")
-  assert_eq(resp.language, Some("english"))
-  assert_eq(resp.duration, Some(2.5))
+  assert_true(resp.language == Some("english"))
+  assert_true(resp.duration == Some(2.5))
 }
 
 ///|
 test "transcription minimal response" {
   let resp = parse_transcription("{\"text\":\"hi\"}")
   assert_eq(resp.text, "hi")
-  assert_eq(resp.language, None)
+  assert_true(resp.language == None)
 }
 
 ///|

@@ -40,13 +40,13 @@ test "default policy is exponential with 3 retries" {
 
 ///|
 test "parse_retry_after delta seconds" {
-  assert_eq(parse_retry_after("5"), Some(5000))
-  assert_eq(parse_retry_after("0"), Some(0))
+  assert_true(parse_retry_after("5") == Some(5000))
+  assert_true(parse_retry_after("0") == Some(0))
 }
 
 ///|
 test "parse_retry_after rejects http-date" {
-  assert_eq(parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT"), None)
+  assert_true(parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT") == None)
 }
 
 ///|

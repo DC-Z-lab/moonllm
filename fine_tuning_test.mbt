@@ -22,7 +22,7 @@ test "fine tune job decodes" {
   assert_eq(job.id, "ft-1")
   assert_eq(job.status, "running")
   assert_false(job.is_done())
-  assert_eq(job.fine_tuned_model, None)
+  assert_true(job.fine_tuned_model == None)
 }
 
 ///|
@@ -31,7 +31,7 @@ test "fine tune job done state" {
     #|{"id":"ft-1","model":"m","status":"succeeded","training_file":"f","fine_tuned_model":"ft:gpt-4o-mini:my-model"}
   let job : FineTuneJob = @json.from_json(@json.parse(wire))
   assert_true(job.is_done())
-  assert_eq(job.fine_tuned_model, Some("ft:gpt-4o-mini:my-model"))
+  assert_true(job.fine_tuned_model == Some("ft:gpt-4o-mini:my-model"))
 }
 
 ///|

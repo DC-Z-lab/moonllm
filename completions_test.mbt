@@ -42,7 +42,7 @@ test "image response decodes urls" {
     #|{"created":1700000000,"data":[{"url":"https://img/1.png"},{"url":"https://img/2.png"}]}
   let resp : ImageResponse = @json.from_json(@json.parse(wire))
   assert_eq(resp.data.length(), 2)
-  assert_eq(resp.urls(), ["https://img/1.png", "https://img/2.png"])
+  assert_true(resp.urls() == ["https://img/1.png", "https://img/2.png"])
 }
 
 ///|
@@ -50,7 +50,7 @@ test "image response decodes b64 and revised prompt" {
   let wire =
     #|{"created":1,"data":[{"b64_json":"AAAA","revised_prompt":"a bright red bicycle"}]}
   let resp : ImageResponse = @json.from_json(@json.parse(wire))
-  assert_eq(resp.data[0].b64_json, Some("AAAA"))
-  assert_eq(resp.data[0].revised_prompt, Some("a bright red bicycle"))
+  assert_true(resp.data[0].b64_json == Some("AAAA"))
+  assert_true(resp.data[0].revised_prompt == Some("a bright red bicycle"))
   assert_eq(resp.urls().length(), 0)
 }

@@ -73,7 +73,7 @@ pub fn build_query(params : Array[(String, String)]) -> String {
   let mut first = true
   for pair in params {
     let (k, v) = pair
-    if not(first) {
+    if !first {
       out.write_char('&')
     }
     first = false

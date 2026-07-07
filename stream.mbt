@@ -36,7 +36,7 @@ pub fn parse_stream_data(payload : String) -> StreamChunk? raise LLMError {
   guard choices.get(0) is Some(Object(choice)) else { return None }
   let delta = match choice.get("delta") {
     Some(Object(d)) => d
-    _ => Map::new()
+    _ => {}
   }
   let content = match delta.get("content") {
     Some(String(s)) => Some(s)
@@ -108,7 +108,7 @@ struct ToolCallBuilder {
 ///|
 /// Create an empty accumulator.
 pub fn ToolCallAccumulator::new() -> ToolCallAccumulator {
-  { by_index: Map::new(), order: [] }
+  { by_index: {}, order: [] }
 }
 
 ///|

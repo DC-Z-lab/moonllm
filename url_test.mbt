@@ -46,8 +46,10 @@ test "client builder sets fields" {
   assert_eq(client.base_url, "https://gw.example.com/v1")
   assert_eq(client.timeout_ms, 12000)
   assert_eq(client.api_key, "sk-test")
-  assert_eq(client.extra_headers.get("OpenAI-Organization"), Some("org-123"))
-  assert_eq(client.extra_headers.get("X-Custom"), Some("yes"))
+  assert_true(
+    client.extra_headers.get("OpenAI-Organization") == Some("org-123"),
+  )
+  assert_true(client.extra_headers.get("X-Custom") == Some("yes"))
 }
 
 ///|
@@ -55,5 +57,7 @@ test "client builder anthropic preset" {
   let client = ClientBuilder::new().api_key("k").anthropic().build()
   assert_true(client.auth == ApiKeyHeader)
   assert_eq(client.base_url, "https://api.anthropic.com/v1")
-  assert_eq(client.extra_headers.get("anthropic-version"), Some("2023-06-01"))
+  assert_true(
+    client.extra_headers.get("anthropic-version") == Some("2023-06-01"),
+  )
 }

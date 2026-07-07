@@ -81,9 +81,11 @@ fn exp_delay(base_ms : Int, max_ms : Int, attempt : Int) -> Int {
 /// Supports the delta-seconds form (e.g. `"5"` → 5000ms). The HTTP-date form
 /// is not supported and yields `None`.
 pub fn parse_retry_after(value : String) -> Int? {
-  match (try? @strconv.parse_int(value)) {
-    Ok(secs) => if secs >= 0 { Some(secs * 1000) } else { None }
-    Err(_) => None
+  let secs = @string.parse_int(value) catch { _ => return None }
+  if secs >= 0 {
+    Some(secs * 1000)
+  } else {
+    None
   }
 }
 
@@ -114,7 +116,7 @@ pub async fn Client::chat_with_policy(
     match result {
       Ok(resp) => return resp
       Err(err) => {
-        if attempt >= policy.max_retries || not(is_retryable_error(err)) {
+        if attempt >= policy.max_retries || !is_retryable_error(err) {
           raise err
         }
         let delay = policy.delay_for(attempt)

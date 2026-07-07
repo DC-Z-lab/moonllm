@@ -59,7 +59,7 @@ pub fn gemini_request_body(request : ChatRequest) -> Json {
   if request.stop is Some(s) {
     gen_config["stopSequences"] = s.to_json()
   }
-  if gen_config.size() > 0 {
+  if gen_config.length() > 0 {
     obj["generationConfig"] = Json::object(gen_config)
   }
   Json::object(obj)

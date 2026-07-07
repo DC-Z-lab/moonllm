@@ -57,5 +57,5 @@ test "batch terminal state detection" {
     #|{"id":"b","status":"completed","input_file_id":"f","output_file_id":"out-1","request_counts":{"total":1,"completed":1,"failed":0}}
   let b : Batch = @json.from_json(@json.parse(wire))
   assert_true(b.is_terminal())
-  assert_eq(b.output_file_id, Some("out-1"))
+  assert_true(b.output_file_id == Some("out-1"))
 }

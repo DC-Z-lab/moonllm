@@ -3,19 +3,19 @@
 ///|
 test "sse line: data field with space" {
   let r = parse_sse_line("data: {\"a\":1}\n")
-  assert_eq(r, Some(("data", "{\"a\":1}")))
+  assert_true(r == Some(("data", "{\"a\":1}")))
 }
 
 ///|
 test "sse line: comment and blank ignored" {
-  assert_eq(parse_sse_line(": keep-alive\n"), None)
-  assert_eq(parse_sse_line("\n"), None)
-  assert_eq(parse_sse_line("\r\n"), None)
+  assert_true(parse_sse_line(": keep-alive\n") is None)
+  assert_true(parse_sse_line("\n") is None)
+  assert_true(parse_sse_line("\r\n") is None)
 }
 
 ///|
 test "sse line: field without value" {
-  assert_eq(parse_sse_line("event\n"), Some(("event", "")))
+  assert_true(parse_sse_line("event\n") == Some(("event", "")))
 }
 
 ///|
@@ -23,8 +23,8 @@ test "stream data: content delta" {
   let chunk = parse_stream_data(
     "{\"choices\":[{\"delta\":{\"content\":\"Hello\"},\"index\":0}]}",
   )
-  assert_eq(chunk.unwrap().content, Some("Hello"))
-  assert_eq(chunk.unwrap().finish_reason, None)
+  assert_true(chunk.unwrap().content == Some("Hello"))
+  assert_true(chunk.unwrap().finish_reason == None)
 }
 
 ///|
@@ -40,8 +40,8 @@ test "stream data: finish_reason chunk" {
   let chunk = parse_stream_data(
     "{\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\",\"index\":0}]}",
   )
-  assert_eq(chunk.unwrap().content, None)
-  assert_eq(chunk.unwrap().finish_reason, Some("stop"))
+  assert_true(chunk.unwrap().content == None)
+  assert_true(chunk.unwrap().finish_reason == Some("stop"))
 }
 
 ///|

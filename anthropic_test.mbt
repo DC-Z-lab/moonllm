@@ -46,7 +46,7 @@ test "anthropic response parses text blocks and usage" {
   let resp = parse_anthropic_response(@json.parse(wire))
   assert_eq(resp.id, "msg_1")
   assert_eq(resp.text(), "Hello world")
-  assert_eq(resp.choices[0].finish_reason, Some("stop"))
+  assert_true(resp.choices[0].finish_reason == Some("stop"))
   assert_eq(resp.usage.unwrap().total_tokens, 15)
 }
 
@@ -55,7 +55,7 @@ test "anthropic stop_reason mapping" {
   let wire =
     #|{"id":"m","model":"c","content":[{"type":"text","text":"x"}],"stop_reason":"max_tokens","usage":{"input_tokens":1,"output_tokens":1}}
   let resp = parse_anthropic_response(@json.parse(wire))
-  assert_eq(resp.choices[0].finish_reason, Some("length"))
+  assert_true(resp.choices[0].finish_reason == Some("length"))
 }
 
 ///|

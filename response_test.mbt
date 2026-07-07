@@ -7,7 +7,7 @@ test "response parses object/created/system_fingerprint" {
   let resp : ChatResponse = @json.from_json(@json.parse(wire))
   assert_eq(resp.object, "chat.completion")
   assert_eq(resp.created, 1700000000L)
-  assert_eq(resp.system_fingerprint, Some("fp_abc"))
+  assert_true(resp.system_fingerprint == Some("fp_abc"))
 }
 
 ///|
@@ -16,7 +16,7 @@ test "response accessors: first / finish_reason / total_tokens" {
     #|{"id":"c1","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}
   let resp : ChatResponse = @json.from_json(@json.parse(wire))
   assert_true(resp.first() is Some(_))
-  assert_eq(resp.finish_reason(), Some("stop"))
+  assert_true(resp.finish_reason() == Some("stop"))
   assert_eq(resp.total_tokens(), 5)
   assert_false(resp.has_tool_calls())
 }

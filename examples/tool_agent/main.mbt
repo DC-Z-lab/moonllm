@@ -56,8 +56,8 @@ async fn main {
       }
       // Second round: feed results back for a natural-language answer.
       let followup = conv.to_request(model).max_tokens(300)
-      let final = client.chat(followup)
-      println("\nfinal answer: \{final.text()}")
+      let final_resp = client.chat(followup)
+      println("\nfinal answer: \{final_resp.text()}")
     }
     None =>
       println("model answered directly: \{choice.message.content.to_text()}")

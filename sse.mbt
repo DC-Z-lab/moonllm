@@ -62,11 +62,11 @@ pub fn SSEParser::push_line(self : SSEParser, raw : String) -> SSEEvent? {
   if end > 0 && raw[end - 1] == '\r' {
     end = end - 1
   }
-  let line = raw[:end].to_string()
+  let line = raw[:end].to_owned()
 
   // A blank line dispatches the accumulated event.
   if line.length() == 0 {
-    if not(self.has_data) &&
+    if !self.has_data &&
       self.event is None &&
       self.id is None &&
       self.retry is None {
@@ -91,10 +91,10 @@ pub fn SSEParser::push_line(self : SSEParser, raw : String) -> SSEEvent? {
   // Split into field / value at the first colon.
   let (field, value) = match line.find(":") {
     Some(idx) => {
-      let f = line[:idx].to_string()
-      let mut v = line[idx + 1:].to_string()
+      let f = line[:idx].to_owned()
+      let mut v = line[idx + 1:].to_owned()
       if v.has_prefix(" ") {
-        v = v[1:].to_string()
+        v = v[1:].to_owned()
       }
       (f, v)
     }
@@ -110,7 +110,7 @@ pub fn SSEParser::push_line(self : SSEParser, raw : String) -> SSEEvent? {
       self.has_data = true
     }
     "id" => self.id = Some(value)
-    "retry" => self.retry = (try? @strconv.parse_int(value)).to_option()
+    "retry" => self.retry = Some(@string.parse_int(value)) catch { _ => None }
     _ => () // unknown field: ignore per spec
   }
   None

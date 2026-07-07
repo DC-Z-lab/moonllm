@@ -6,7 +6,7 @@ test "sse parser: single data line emits on blank line" {
   assert_true(p.push_line("data: hello\n") is None)
   let ev = p.push_line("\n").unwrap()
   assert_eq(ev.data, "hello")
-  assert_eq(ev.event, None)
+  assert_true(ev.event == None)
 }
 
 ///|
@@ -25,8 +25,8 @@ test "sse parser: event and id fields captured" {
   ignore(p.push_line("id: 42\n"))
   ignore(p.push_line("data: x\n"))
   let ev = p.push_line("\n").unwrap()
-  assert_eq(ev.event, Some("message"))
-  assert_eq(ev.id, Some("42"))
+  assert_true(ev.event == Some("message"))
+  assert_true(ev.id == Some("42"))
   assert_eq(ev.data, "x")
 }
 
@@ -45,7 +45,7 @@ test "sse parser: retry field parsed as int" {
   ignore(p.push_line("retry: 3000\n"))
   ignore(p.push_line("data: z\n"))
   let ev = p.push_line("\n").unwrap()
-  assert_eq(ev.retry, Some(3000))
+  assert_true(ev.retry == Some(3000))
 }
 
 ///|
@@ -63,9 +63,9 @@ test "stream data: tool_call delta parsed" {
     ),
   ).unwrap()
   assert_eq(chunk.tool_calls.length(), 1)
-  assert_eq(chunk.tool_calls[0].id, Some("call_1"))
-  assert_eq(chunk.tool_calls[0].name, Some("get_weather"))
-  assert_eq(chunk.tool_calls[0].arguments, Some("{\"ci"))
+  assert_true(chunk.tool_calls[0].id == Some("call_1"))
+  assert_true(chunk.tool_calls[0].name == Some("get_weather"))
+  assert_true(chunk.tool_calls[0].arguments == Some("{\"ci"))
 }
 
 ///|

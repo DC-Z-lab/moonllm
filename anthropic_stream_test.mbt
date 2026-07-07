@@ -8,7 +8,7 @@ test "anthropic text_delta becomes content chunk" {
       #|{"index":0,"delta":{"type":"text_delta","text":"Hello"}}
     ),
   ).unwrap()
-  assert_eq(chunk.content, Some("Hello"))
+  assert_true(chunk.content == Some("Hello"))
 }
 
 ///|
@@ -21,7 +21,7 @@ test "anthropic input_json_delta becomes tool_call fragment" {
   ).unwrap()
   assert_eq(chunk.tool_calls.length(), 1)
   assert_eq(chunk.tool_calls[0].index, 1)
-  assert_eq(chunk.tool_calls[0].arguments, Some("{\"c"))
+  assert_true(chunk.tool_calls[0].arguments == Some("{\"c"))
 }
 
 ///|
@@ -32,8 +32,8 @@ test "anthropic content_block_start tool_use carries id and name" {
       #|{"index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"get_weather"}}
     ),
   ).unwrap()
-  assert_eq(chunk.tool_calls[0].id, Some("toolu_1"))
-  assert_eq(chunk.tool_calls[0].name, Some("get_weather"))
+  assert_true(chunk.tool_calls[0].id == Some("toolu_1"))
+  assert_true(chunk.tool_calls[0].name == Some("get_weather"))
 }
 
 ///|
@@ -55,7 +55,7 @@ test "anthropic message_delta carries stop_reason" {
       #|{"delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":10}}
     ),
   ).unwrap()
-  assert_eq(chunk.finish_reason, Some("stop"))
+  assert_true(chunk.finish_reason == Some("stop"))
 }
 
 ///|

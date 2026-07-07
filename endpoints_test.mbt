@@ -50,7 +50,7 @@ test "model list decodes ids" {
   let wire =
     #|{"object":"list","data":[{"id":"gpt-4o","object":"model","created":1,"owned_by":"openai"},{"id":"gpt-4o-mini","object":"model","created":2,"owned_by":"openai"}]}
   let list : ModelList = @json.from_json(@json.parse(wire))
-  assert_eq(list.ids(), ["gpt-4o", "gpt-4o-mini"])
+  assert_true(list.ids() == ["gpt-4o", "gpt-4o-mini"])
 }
 
 ///|
@@ -59,7 +59,7 @@ test "moderation response decodes flags" {
     #|{"model":"omni-moderation","results":[{"flagged":true,"categories":{"violence":true,"hate":false},"category_scores":{"violence":0.9,"hate":0.01}}]}
   let resp : ModerationResponse = @json.from_json(@json.parse(wire))
   assert_true(resp.any_flagged())
-  assert_eq(resp.results[0].flagged_categories(), ["violence"])
+  assert_true(resp.results[0].flagged_categories() == ["violence"])
 }
 
 ///|

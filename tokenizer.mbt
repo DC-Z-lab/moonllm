@@ -54,7 +54,7 @@ pub fn estimate_tokens_by_words(text : String) -> Int {
     let is_space = c == ' ' || c == '\n' || c == '\t' || c == '\r'
     if is_space {
       in_word = false
-    } else if not(in_word) {
+    } else if !in_word {
       words = words + 1
       in_word = true
     }
