@@ -9,18 +9,46 @@ and hand-parsing JSON.
 
 ## Features
 
-- ✅ **Chat completions** — non-streaming, fully typed request/response.
-- ✅ **Streaming (SSE)** — incremental deltas via a callback, with a robust
-  Server-Sent-Events parser.
-- ✅ **Tool / function calling** — advertise tools, decode the model's tool calls.
-- ✅ **Multimodal input** — text + image messages (URL or base64 `data:` URI).
-- ✅ **Automatic retries** — exponential backoff on transport errors / 429 / 5xx.
+Core chat:
+
+- ✅ **Chat completions** — non-streaming, fully typed request/response, with
+  the full OpenAI parameter set (temperature, top_p, penalties, seed, `n`,
+  JSON mode / `response_format`, `logit_bias`, `tool_choice`, …) plus local
+  request validation.
+- ✅ **Streaming (SSE)** — incremental deltas via a callback, backed by a
+  robust, spec-compliant Server-Sent-Events framer (multi-line `data:`,
+  `event:`/`id:`/`retry:` fields, comments).
+- ✅ **Tool / function calling** — advertise tools (with a type-safe JSON
+  Schema builder), decode tool calls, and reassemble **streamed** tool-call
+  fragments.
+- ✅ **Multimodal input** — text + image messages (URL or base64 `data:` URI),
+  with a fluent `MessageBuilder`.
+
+More endpoints:
+
+- ✅ **Embeddings** (+ cosine similarity helper), **Models**, **Moderations**
+- ✅ **Legacy Completions**, **Image generation**, **Audio** (TTS + transcription)
+- ✅ **Files**, **Batch**, **Fine-tuning**, and the newer **Responses** API
+
+Multi-provider & operations:
+
+- ✅ **Provider adapters** — translate the common request/response shape to and
+  from **Anthropic** (Messages, incl. streaming + `tool_use`) and **Google
+  Gemini** (`generateContent`).
+- ✅ **Conversation management** — history, system prompt, token estimation and
+  budget-based trimming.
+- ✅ **Retry policies** — constant / exponential / jittered backoff, `Retry-After`
+  parsing, configurable per call.
+- ✅ **Usage tracking & logging** — aggregate tokens/cost across calls, pluggable
+  request logging.
+- ✅ **Client builder** — custom headers, organization id, auth scheme, timeout.
 - ✅ **Any OpenAI-compatible endpoint** — just set `base_url`.
 
 Built on [`oboard/mio`](https://mooncakes.io/docs/oboard/mio) for HTTPS
 (pure-MoonBit TLS 1.3, no OpenSSL FFI) and the standard-library JSON derive.
 
 > Runs on the **native** backend. Streaming relies on incremental socket reads.
+> 142 offline unit tests cover parsing, serialization, and adapters.
 
 ## Install
 
@@ -111,18 +139,35 @@ let resp = client.chat_with_retry(request, max_retries=3, base_delay_ms=500)
 
 ## API overview
 
+Chat & requests:
+
 | Type / function | Purpose |
 | --- | --- |
 | `Client::new(api_key, base_url?, timeout_ms?)` | Create a client |
+| `ClientBuilder` | Headers, organization, auth scheme, timeout, `.anthropic()` preset |
 | `Client::chat(request)` | Non-streaming completion → `ChatResponse` |
-| `Client::chat_stream(request, on_delta)` | Streaming completion → accumulated text |
-| `Client::chat_with_retry(request, ...)` | `chat` with exponential backoff |
-| `ChatRequest::new(model, messages)` | Build a request (chainable setters) |
-| `Message::system/user/assistant/tool_result` | Message constructors |
-| `Message::user_parts(parts)` | Multimodal message |
+| `Client::chat_stream(request, on_delta)` | Streaming completion (text) → accumulated text |
+| `Client::chat_stream_full(request, on_chunk)` | Streaming → text + assembled tool calls |
+| `Client::chat_with_retry / chat_with_policy` | `chat` with backoff / an explicit `RetryPolicy` |
+| `ChatRequest::new(model, messages)` | Build a request (chainable setters + `validate()`) |
+| `Message::system/user/assistant/tool_result`, `MessageBuilder` | Message construction |
 | `ContentPart::text/image_url/image_base64` | Multimodal content parts |
-| `Tool` | A function definition for tool calling |
-| `ChatResponse::text()` | Text of the first choice |
+| `Tool`, `Tool::with_schema`, `Schema` | Tool definitions with a type-safe JSON Schema builder |
+| `ChatResponse::text/tool_calls/finish_reason/total_tokens` | Response accessors |
+
+Other endpoints & providers:
+
+| Type / function | Purpose |
+| --- | --- |
+| `Client::embeddings / models / moderations` | Embeddings, model list, moderation |
+| `Client::completion / generate_image / speech` | Legacy completions, images, TTS |
+| `Client::files / create_batch / create_fine_tune / respond` | Files, Batch, Fine-tuning, Responses API |
+| `anthropic_request_body / parse_anthropic_response` | OpenAI ↔ Anthropic translation |
+| `gemini_request_body / parse_gemini_response` | OpenAI ↔ Gemini translation |
+| `Conversation` | History, system prompt, token budget trimming |
+| `RetryPolicy`, `Backoff` | Configurable retry / backoff |
+| `UsageTracker`, `MemoryLogger` | Token/cost aggregation, request logging |
+| `SSEParser`, `ToolCallAccumulator` | Low-level streaming primitives |
 | `LLMError` | `Transport` / `ApiError` / `Decode` / `Stream` |
 
 ## Error handling
@@ -140,9 +185,24 @@ All calls raise `LLMError`:
 moon test --target native
 ```
 
-Unit tests cover SSE line framing, streaming-chunk parsing, request
-serialization, multimodal encoding, and response/tool-call decoding — all
-without network access.
+142 unit tests cover SSE framing, streaming-chunk and tool-call parsing,
+request serialization and validation, multimodal encoding, the JSON Schema
+builder, response/tool-call decoding, the Anthropic and Gemini adapters,
+conversation/token budgeting, retry backoff, and usage tracking — all without
+network access.
+
+## Examples
+
+Runnable examples live under `examples/` (each reads config from
+`MOONLLM_API_KEY` / `MOONLLM_BASE_URL` / `MOONLLM_MODEL`):
+
+```bash
+moon run examples/chat_repl --target native        # streaming multi-turn chat
+moon run examples/tool_agent --target native       # tool-calling loop
+moon run examples/vision --target native           # image understanding
+moon run examples/embeddings_search --target native # semantic search
+moon run examples/json_mode --target native        # structured JSON output
+```
 
 ## License
 

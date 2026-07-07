@@ -45,6 +45,29 @@ pub(all) enum Content {
 } derive(Eq, Debug)
 
 ///|
+/// The plain-text view of the content: the string itself, or the text parts
+/// of a multimodal message concatenated together.
+pub fn Content::to_text(self : Content) -> String {
+  match self {
+    Str(s) => s
+    Parts(parts) => {
+      let buf = StringBuilder::new()
+      for p in parts {
+        if p is Text(t) {
+          buf.write_string(t)
+        }
+      }
+      buf.to_string()
+    }
+  }
+}
+
+///|
+pub impl Show for Content with fn output(self : Content, logger : &Logger) -> Unit {
+  logger.write_string(self.to_text())
+}
+
+///|
 pub impl ToJson for Content with fn to_json(self : Content) -> Json {
   match self {
     Str(s) => Json::string(s)
@@ -183,6 +206,22 @@ pub(all) struct Usage {
 } derive(Eq, Debug, ToJson, FromJson)
 
 ///|
+/// Add two usage records together (useful when aggregating across calls).
+pub fn Usage::add(self : Usage, other : Usage) -> Usage {
+  {
+    prompt_tokens: self.prompt_tokens + other.prompt_tokens,
+    completion_tokens: self.completion_tokens + other.completion_tokens,
+    total_tokens: self.total_tokens + other.total_tokens,
+  }
+}
+
+///|
+/// A zero-valued usage record.
+pub fn Usage::zero() -> Usage {
+  { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+}
+
+///|
 /// A function invocation requested by the model.
 pub(all) struct FunctionCall {
   name : String
@@ -257,12 +296,27 @@ pub impl @json.FromJson for Choice with fn from_json(
 }
 
 ///|
+/// Whether this choice was cut off because it hit the token limit.
+pub fn Choice::truncated(self : Choice) -> Bool {
+  self.finish_reason is Some("length")
+}
+
+///|
+/// Whether this choice ended by requesting tool calls.
+pub fn Choice::wants_tools(self : Choice) -> Bool {
+  self.finish_reason is Some("tool_calls")
+}
+
+///|
 /// A non-streaming chat completion response.
 pub(all) struct ChatResponse {
   id : String
+  object : String
+  created : Int64
   model : String
   choices : Array[Choice]
   usage : Usage?
+  system_fingerprint : String?
 } derive(Debug)
 
 ///|
@@ -277,6 +331,14 @@ pub impl @json.FromJson for ChatResponse with fn from_json(
     Some(String(s)) => s
     _ => ""
   }
+  let object = match obj.get("object") {
+    Some(String(s)) => s
+    _ => "chat.completion"
+  }
+  let created = match obj.get("created") {
+    Some(Number(n, ..)) => n.to_int64()
+    _ => 0L
+  }
   let model = match obj.get("model") {
     Some(String(s)) => s
     _ => ""
@@ -289,7 +351,54 @@ pub impl @json.FromJson for ChatResponse with fn from_json(
     Some(Object(_) as u) => Some(@json.from_json(u))
     _ => None
   }
-  { id, model, choices, usage }
+  let system_fingerprint = match obj.get("system_fingerprint") {
+    Some(String(s)) => Some(s)
+    _ => None
+  }
+  { id, object, created, model, choices, usage, system_fingerprint }
+}
+
+///|
+/// The first choice, if the response contains any.
+pub fn ChatResponse::first(self : ChatResponse) -> Choice? {
+  self.choices.get(0)
+}
+
+///|
+/// The finish reason of the first choice, if any.
+pub fn ChatResponse::finish_reason(self : ChatResponse) -> String? {
+  match self.choices.get(0) {
+    Some(c) => c.finish_reason
+    None => None
+  }
+}
+
+///|
+/// The tool calls requested by the first choice, if any.
+pub fn ChatResponse::tool_calls(self : ChatResponse) -> Array[ToolCall] {
+  match self.choices.get(0) {
+    Some(c) =>
+      match c.message.tool_calls {
+        Some(tcs) => tcs
+        None => []
+      }
+    None => []
+  }
+}
+
+///|
+/// Whether the first choice requested one or more tool calls.
+pub fn ChatResponse::has_tool_calls(self : ChatResponse) -> Bool {
+  self.tool_calls().length() > 0
+}
+
+///|
+/// The total tokens used, or 0 if usage was not reported.
+pub fn ChatResponse::total_tokens(self : ChatResponse) -> Int {
+  match self.usage {
+    Some(u) => u.total_tokens
+    None => 0
+  }
 }
 
 ///|

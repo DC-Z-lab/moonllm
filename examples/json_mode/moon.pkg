@@ -1,0 +1,14 @@
+import {
+  "DC-Z-lab/moonllm" @llm,
+  "moonbitlang/async",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+warnings = "-29"
+
+supported_targets = "+native"
+
+options(
+  "is-main": true,
+)

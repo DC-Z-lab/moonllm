@@ -1,6 +1,6 @@
 ///|
 /// Errors raised by the moonllm client.
-pub suberror LLMError {
+pub(all) suberror LLMError {
   /// The HTTP request failed at the transport layer (connection, TLS, timeout).
   Transport(String)
   /// The server returned a non-2xx status. Carries the status code and body.

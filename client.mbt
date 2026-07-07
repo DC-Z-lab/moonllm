@@ -8,7 +8,24 @@ pub struct Client {
   api_key : String
   base_url : String
   timeout_ms : Int
+  /// Extra headers sent with every request (e.g. `OpenAI-Organization`,
+  /// Anthropic's `anthropic-version`, or a custom `x-api-key`).
+  extra_headers : Map[String, String]
+  /// The authentication scheme. Most OpenAI-compatible APIs use a bearer
+  /// token; some (e.g. Anthropic) use an `x-api-key` header instead.
+  auth : AuthScheme
 }
+
+///|
+/// How the API key is presented to the server.
+pub(all) enum AuthScheme {
+  /// `Authorization: Bearer <key>` — the OpenAI default.
+  Bearer
+  /// `x-api-key: <key>` — used by Anthropic.
+  ApiKeyHeader
+  /// No automatic auth header (supply your own via extra headers).
+  NoAuth
+} derive(Eq, Debug)
 
 ///|
 /// Create a client with the given API key.
@@ -20,29 +37,215 @@ pub fn Client::new(
   base_url? : String = "https://api.openai.com/v1",
   timeout_ms? : Int = 60000,
 ) -> Client {
-  // Normalize: strip any trailing slash so path joins are predictable.
-  let base = if base_url.has_suffix("/") {
+  {
+    api_key,
+    base_url: normalize_base_url(base_url),
+    timeout_ms,
+    extra_headers: {},
+    auth: Bearer,
+  }
+}
+
+///|
+/// Strip a single trailing slash so path joins are predictable.
+fn normalize_base_url(base_url : String) -> String {
+  if base_url.has_suffix("/") {
     base_url[:base_url.length() - 1].to_owned()
   } else {
     base_url
   }
-  { api_key, base_url: base, timeout_ms }
 }
 
 ///|
-/// The chat completions endpoint URL for this client.
-fn Client::chat_url(self : Client) -> String {
-  self.base_url + "/chat/completions"
+/// A builder for `Client`, for when you need more than the key and base URL:
+/// custom headers, an organization id, a non-bearer auth scheme, or a
+/// specific timeout.
+pub struct ClientBuilder {
+  mut api_key : String
+  mut base_url : String
+  mut timeout_ms : Int
+  headers : Map[String, String]
+  mut auth : AuthScheme
 }
 
 ///|
-/// Build a configured mio request client with auth + timeout applied.
+/// Start building a client.
+pub fn ClientBuilder::new() -> ClientBuilder {
+  {
+    api_key: "",
+    base_url: "https://api.openai.com/v1",
+    timeout_ms: 60000,
+    headers: {},
+    auth: Bearer,
+  }
+}
+
+///|
+pub fn ClientBuilder::api_key(
+  self : ClientBuilder,
+  key : String,
+) -> ClientBuilder {
+  self.api_key = key
+  self
+}
+
+///|
+pub fn ClientBuilder::base_url(
+  self : ClientBuilder,
+  url : String,
+) -> ClientBuilder {
+  self.base_url = url
+  self
+}
+
+///|
+pub fn ClientBuilder::timeout_ms(
+  self : ClientBuilder,
+  ms : Int,
+) -> ClientBuilder {
+  self.timeout_ms = ms
+  self
+}
+
+///|
+/// Add a header sent with every request.
+pub fn ClientBuilder::header(
+  self : ClientBuilder,
+  name : String,
+  value : String,
+) -> ClientBuilder {
+  self.headers[name] = value
+  self
+}
+
+///|
+/// Set the `OpenAI-Organization` header.
+pub fn ClientBuilder::organization(
+  self : ClientBuilder,
+  org : String,
+) -> ClientBuilder {
+  self.headers["OpenAI-Organization"] = org
+  self
+}
+
+///|
+/// Set the authentication scheme.
+pub fn ClientBuilder::auth(
+  self : ClientBuilder,
+  scheme : AuthScheme,
+) -> ClientBuilder {
+  self.auth = scheme
+  self
+}
+
+///|
+/// Configure the builder for the Anthropic Messages API: `x-api-key` auth and
+/// the required `anthropic-version` header.
+pub fn ClientBuilder::anthropic(
+  self : ClientBuilder,
+  version? : String = "2023-06-01",
+) -> ClientBuilder {
+  self.auth = ApiKeyHeader
+  self.headers["anthropic-version"] = version
+  if self.base_url == "https://api.openai.com/v1" {
+    self.base_url = "https://api.anthropic.com/v1"
+  }
+  self
+}
+
+///|
+/// Finalize the builder into a `Client`.
+pub fn ClientBuilder::build(self : ClientBuilder) -> Client {
+  {
+    api_key: self.api_key,
+    base_url: normalize_base_url(self.base_url),
+    timeout_ms: self.timeout_ms,
+    extra_headers: self.headers,
+    auth: self.auth,
+  }
+}
+
+///|
+/// Build the full URL for an endpoint path (e.g. `/embeddings`).
+fn Client::endpoint(self : Client, path : String) -> String {
+  self.base_url + path
+}
+
+///|
+/// Perform a POST with a JSON body to `path` and return the parsed response
+/// JSON. Shared by all non-streaming endpoints. Handles transport failures,
+/// non-2xx status, and JSON parse errors uniformly.
+pub async fn Client::post_json(
+  self : Client,
+  path : String,
+  body : Json,
+) -> Json raise LLMError {
+  let http = self.http()
+  let resp = http.post(self.endpoint(path)).json(body).send() catch {
+      err => raise Transport(err.to_string())
+    }
+  let code = resp.response.code
+  let text = resp.text() catch { err => raise Decode(err.to_string()) }
+  guard code >= 200 && code < 300 else { raise ApiError(code~, message=text) }
+  @json.parse(text) catch {
+    err => raise Decode("invalid JSON: " + err.to_string())
+  }
+}
+
+///|
+/// Perform a GET request to `path` and return the parsed response JSON.
+pub async fn Client::get_json(
+  self : Client,
+  path : String,
+) -> Json raise LLMError {
+  let http = self.http()
+  let resp = http.get(self.endpoint(path)).send() catch {
+      err => raise Transport(err.to_string())
+    }
+  let code = resp.response.code
+  let text = resp.text() catch { err => raise Decode(err.to_string()) }
+  guard code >= 200 && code < 300 else { raise ApiError(code~, message=text) }
+  @json.parse(text) catch {
+    err => raise Decode("invalid JSON: " + err.to_string())
+  }
+}
+
+///|
+/// Perform a DELETE request to `path` and return the parsed response JSON.
+pub async fn Client::delete_json(
+  self : Client,
+  path : String,
+) -> Json raise LLMError {
+  let http = self.http()
+  let resp = http.delete(self.endpoint(path)).send() catch {
+      err => raise Transport(err.to_string())
+    }
+  let code = resp.response.code
+  let text = resp.text() catch { err => raise Decode(err.to_string()) }
+  guard code >= 200 && code < 300 else { raise ApiError(code~, message=text) }
+  @json.parse(text) catch {
+    err => raise Decode("invalid JSON: " + err.to_string())
+  }
+}
+
+///|
+/// Build a configured mio request client with auth, extra headers, and
+/// timeout applied.
 fn Client::http(self : Client) -> @mio.RequestClient {
-  @mio.RequestClient::builder()
-  .default_header("Authorization", "Bearer " + self.api_key)
-  .default_header("Content-Type", "application/json")
-  .timeout(self.timeout_ms)
-  .build()
+  let builder = @mio.RequestClient::builder()
+    .default_header("Content-Type", "application/json")
+    .timeout(self.timeout_ms)
+  match self.auth {
+    Bearer =>
+      builder.default_header("Authorization", "Bearer " + self.api_key)
+      |> ignore
+    ApiKeyHeader => builder.default_header("x-api-key", self.api_key) |> ignore
+    NoAuth => ()
+  }
+  for name, value in self.extra_headers {
+    builder.default_header(name, value) |> ignore
+  }
+  builder.build()
 }
 
 ///|
@@ -54,16 +257,7 @@ pub async fn Client::chat(
   request : ChatRequest,
 ) -> ChatResponse raise LLMError {
   request.stream = false
-  let http = self.http()
-  let resp = http.post(self.chat_url()).json(request.to_json()).send() catch {
-      err => raise Transport(err.to_string())
-    }
-  let code = resp.response.code
-  let text = resp.text() catch { err => raise Decode(err.to_string()) }
-  guard code >= 200 && code < 300 else { raise ApiError(code~, message=text) }
-  let json = @json.parse(text) catch {
-    err => raise Decode("invalid JSON: " + err.to_string())
-  }
+  let json = self.post_json("/chat/completions", request.to_json())
   @json.from_json(json) catch {
     err => raise Decode(err.to_string())
   }
